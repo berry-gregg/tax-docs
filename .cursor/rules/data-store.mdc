@@ -31,7 +31,7 @@ When records are client-scoped, every query includes `clientId` (or equivalent).
 ## Indexes and env
 
 - A new query predicate gets an index defined in the same change (helper or documented setup).
-- URI and db name come from `config` (`MONGODB_URI`, `MONGODB_DB`). Empty URI → in-memory server (dev/test). Do not hardcode hosts.
+- URI and db name come from `config` (`MONGODB_URI`, `MONGODB_DB`). Empty URI → in-memory server (dev/test), or in the Windows app the bundled `mongod` with files on disk (`src/server/db/embedded.ts`, always `journal=true`). Do not hardcode hosts.
 - An empty database auto-seeds the demo book (`seedIfEmpty` on API boot; `bun run seed` / `bun run seed -- --reset` from the CLI). Seed reads `demo-docs/figures.json` so extracted figures match the tracked PDFs.
 
 ## Anti-patterns

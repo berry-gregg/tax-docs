@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Security
 
-1. **Never commit secrets.** Dev secrets live in `.env.local`. Do not read, write, or edit `.env*` unless the operator explicitly asks. Never print env dumps to hunt for keys.
+1. **Never commit secrets.** Dev secrets live in `.env.local`. Do not read, write, or edit `.env*` unless the operator explicitly asks. Never print env dumps to hunt for keys. A key saved in Settings goes only to the operating system's credential store, and no endpoint returns it.
 
 2. **Secrets are not log material.** Pass keys only into the client library. Never interpolate a secret into a log, error, URL query, client payload, or screenshot fixture.
 

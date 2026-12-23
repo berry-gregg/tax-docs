@@ -21,7 +21,11 @@ The API is a Hono app on Bun. `createApp(opts?: { runner?: PipelineRunner; ai?: 
 
 ## Config
 
-`src/server/config.ts` is the only module that reads `process.env`. Feature code imports `config`. New env vars: add to `config`, `.env.example`, and `keeping-docs-fresh` in the same change. OpenRouter key and model live there (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`).
+`src/server/config.ts` is the only module that reads `process.env`. Feature code imports `config`. New env vars: add to `config`, `.env.example`, and `keeping-docs-fresh` in the same change. OpenRouter key and model live there (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`). A key can also be saved in Settings; `src/server/ai/api-key.ts` is the only place that resolves which one applies.
+
+## Startup and the desktop app
+
+`src/server/start.ts` (`startServer`) is the one boot sequence: connect, seed, fail documents an earlier exit interrupted, listen. `src/server/index.ts` and `src/desktop/main.ts` both call it. Folders that differ between source and the installed app come from `src/server/paths.ts`; do not test for the desktop anywhere else. The server listens on `127.0.0.1` and `middleware/local-only.ts` rejects requests from other sites, because there is no sign-in.
 
 ## Pipeline
 

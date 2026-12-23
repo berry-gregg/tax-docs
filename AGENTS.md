@@ -6,7 +6,7 @@ Nucleus (Claude Code) is the provenance for this discipline. Cursor is the harne
 
 ## Project overview
 
-tax-docs is a Ramp-inspired product surface for tax teams and CPA firms: collect the right client documents, classify and extract them, review trusted data with a human in the loop, and prepare it for tax engines. Visual language lives in `design-system/`. App code lives in `src/` (`server/`, `client/`, `shared/`).
+tax-docs is a Ramp-inspired product surface for tax teams and CPA firms: collect the right client documents, classify and extract them, review trusted data with a human in the loop, and prepare it for tax engines. Visual language lives in `design-system/`. App code lives in `src/` (`server/`, `client/`, `shared/`, and `desktop/` for the Windows app).
 
 **Stack:** Bun · TypeScript (strict) · Hono API · MongoDB (NoSQL) · Zod at every boundary · Vite client shell (Ramp product chrome in `src/client/`). Do not add Node-as-runtime, npm, SQL/ORMs, Jest, or Vitest.
 
@@ -86,7 +86,8 @@ bun test             # Bun test suite
 bun run typecheck    # TypeScript check
 bun run build        # production client build — must pass before claiming UI work done
 bun run preview
+bun run build:windows # Windows app folder; packaging/tax-docs.iss makes the installer
 bun run db:up        # optional persistent MongoDB via Docker
 ```
 
-The pre-commit gate is currently `bun run typecheck`, `bun test`, and `bun run build`. `bun run smoke` is manual and stays out of that gate. When lint commands exist, they join this gate and this section updates in the same change.
+The pre-commit gate is currently `bun run typecheck`, `bun test`, and `bun run build`. `bun run smoke` is manual and stays out of that gate. CI runs the same gate and also installs, upgrades, and uninstalls the Windows app (`packaging/test-install.ps1`); a `v` tag matching `package.json` publishes the release. When lint commands exist, they join this gate and this section updates in the same change.
