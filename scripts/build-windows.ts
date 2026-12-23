@@ -6,13 +6,22 @@
  */
 import { createReadStream } from "node:fs";
 import { cp, mkdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { $ } from "bun";
 import { version } from "../package.json";
 
 const MONGODB_VERSION = "7.0.24";
 const MONGODB_NAME = `mongodb-windows-x86_64-${MONGODB_VERSION}`;
+/** The folder inside the archive has a different name from the archive. */
+const MONGODB_FOLDER = `mongodb-win32-x86_64-windows-${MONGODB_VERSION}`;
 const MONGODB_URL = `https://fastdl.mongodb.org/windows/${MONGODB_NAME}.zip`;
+
+/** Must ship with the server, under its license terms. */
+const LICENSE_FILES = ["LICENSE-Community.txt", "MPL-2", "THIRD-PARTY-NOTICES"];
+
+/** Microsoft's C++ runtime. mongod.exe needs it, and a new PC does not have it. */
+const RUNTIME_FILES = ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"];
+const VSWHERE = "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe";
 
 const root = join(import.meta.dir, "..");
 const out = join(root, "build", "windows");
@@ -24,7 +33,7 @@ if (process.platform !== "win32") {
 
 /** Official server build, checked against MongoDB's published SHA-256, with its license files. */
 async function fetchMongo(): Promise<string> {
-  const folder = join(cache, MONGODB_NAME);
+  const folder = join(cache, MONGODB_FOLDER);
   if (await Bun.file(join(folder, "bin", "mongod.exe")).exists()) {
     return folder;
   }
@@ -44,9 +53,21 @@ async function fetchMongo(): Promise<string> {
 
   // Windows' own tar: the one from Git for Windows cannot read zip files.
   const tar = "C:\\Windows\\System32\\tar.exe";
-  await $`${tar} -xf ${zip} -C ${cache} --include=*mongod.exe --include=*.txt --include=*MPL-2 --include=*NOTICES*`;
+  // Interpolated, so Bun's shell passes the patterns on instead of expanding them.
+  const wanted = ["mongod.exe", ...LICENSE_FILES].map((file) => `--include=*/${file}`);
+  await $`${tar} -xf ${zip} -C ${cache} ${wanted}`;
   await rm(zip);
   return folder;
+}
+
+/** The redistributable copies that come with Visual Studio (or its free Build Tools). */
+async function findRuntime(): Promise<string> {
+  const pattern = "VC\\Redist\\MSVC\\*\\x64\\Microsoft.VC*.CRT\\vcruntime140_1.dll";
+  const found = (await $`${VSWHERE} -latest -products ${"*"} -find ${pattern}`.nothrow().quiet().text()).trim().split(/\r?\n/).at(-1);
+  if (!found) {
+    throw new Error("Visual Studio with the C++ build tools is needed: it supplies the runtime files MongoDB depends on.");
+  }
+  return dirname(found);
 }
 
 /** Wraps the PNG brand mark in an .ico container. */
@@ -70,11 +91,14 @@ await mkdir(join(out, "licenses"), { recursive: true });
 const icon = join(root, "build", "tax-docs.ico");
 await writeIcon(icon);
 
-const [mongo] = await Promise.all([fetchMongo(), $`bun run build`.cwd(root).quiet()]);
+const [mongo, runtime] = await Promise.all([fetchMongo(), findRuntime(), $`bun run build`.cwd(root).quiet()]);
 await cp(join(root, "dist"), join(out, "web"), { recursive: true });
 await cp(join(root, "demo-docs"), join(out, "demo-docs"), { recursive: true });
 await cp(join(mongo, "bin", "mongod.exe"), join(out, "mongod.exe"));
-for (const file of ["LICENSE-Community.txt", "MPL-2", "THIRD-PARTY-NOTICES"]) {
+for (const file of RUNTIME_FILES) {
+  await cp(join(runtime, file), join(out, file));
+}
+for (const file of LICENSE_FILES) {
   await cp(join(mongo, file), join(out, "licenses", `MongoDB-${file}`));
 }
 

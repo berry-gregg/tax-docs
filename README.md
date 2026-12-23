@@ -57,7 +57,7 @@ flowchart LR
     E ==>|"person reviews<br/>every field"| T["trusted"]
     T --> G["export draft"]
     G ==>|"person confirms"| S["sent to engine"]
-    S ~~~ space[" "]
+    S ~~~ space[" "] ~~~ space2[" "]
 
     B -.->|"irrelevant or<br/>unreadable"| REJ["rejected"]
     C -.->|"no confident<br/>type match"| UNC["unclassified"]
@@ -67,6 +67,7 @@ flowchart LR
     classDef ok fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
     class T,S gate
     style space fill:none,stroke:none
+    style space2 fill:none,stroke:none
     class REJ,UNC bad
     class A,B,C,D,E,G ok
 ```

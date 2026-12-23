@@ -33,6 +33,9 @@ Check 'listed in installed apps' ([bool](Entry))
 
 $p = Launch
 Check 'app starts' (Healthy)
+# This machine has the C++ runtime installed; a new PC does not, so the bundled copy must be the one in use.
+$runtime = @((Get-Process mongod | Where-Object { $_.Path -like "$app\*" }).Modules | Where-Object ModuleName -in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+Check 'database uses the bundled C++ runtime' ($runtime.Count -eq 3 -and -not ($runtime | Where-Object FileName -notlike "$app\*"))
 Check 'client page is served' ((Invoke-WebRequest $url -UseBasicParsing).Content -like '*<title>*')
 $docs = @((Api 'documents?group=all').documents)
 Check 'demo documents are ready' ($docs.Count -ge 6)

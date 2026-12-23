@@ -64,6 +64,8 @@ bun run build:windows                 # build\windows; downloads MongoDB once an
 ISCC packaging\tax-docs.iss          # build\installer\TaxDocs-Setup.exe (needs Inno Setup 6)
 ```
 
+The build also needs Visual Studio or its free Build Tools with C++, which supply the runtime files that MongoDB depends on.
+
 Logs are in `%LOCALAPPDATA%\TaxDocs\logs`.
 
 **Releasing:** set `version` in `package.json`, then push a matching `v` tag. GitHub Actions runs the tests, builds the installer, and installs, uses, upgrades and uninstalls it on a clean machine. It publishes only if all of that passes.
