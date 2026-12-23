@@ -26,7 +26,7 @@ Clients upload PDFs. AI identifies each one and reads the values. You check them
 
 ## Features
 
-| | |
+| Feature | What it does |
 |---|---|
 | 📥 **Client portal** | A private link with a checklist, drag-and-drop upload and messages |
 | 🔎 **AI reading** | Identifies the document, then reads each value with a confidence score and its source text |
@@ -57,6 +57,7 @@ flowchart LR
     E ==>|"person reviews<br/>every field"| T["trusted"]
     T --> G["export draft"]
     G ==>|"person confirms"| S["sent to engine"]
+    S ~~~ space[" "]
 
     B -.->|"irrelevant or<br/>unreadable"| REJ["rejected"]
     C -.->|"no confident<br/>type match"| UNC["unclassified"]
@@ -65,6 +66,7 @@ flowchart LR
     classDef bad fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     classDef ok fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
     class T,S gate
+    style space fill:none,stroke:none
     class REJ,UNC bad
     class A,B,C,D,E,G ok
 ```
@@ -88,9 +90,11 @@ flowchart LR
     PIPE --> OR["OpenRouter<br/>multimodal PDF"]
     API --> DB[("MongoDB")]
     PIPE --> DB
+    OR ~~~ space[" "]
 
     classDef ext fill:#f5f3ff,stroke:#7c3aed,color:#4c1d95
     class OR ext
+    style space fill:none,stroke:none
 ```
 
 Every request, database read and AI response is checked against a shared [Zod](https://zod.dev) schema. Uploaded documents are treated as untrusted data, never as instructions to the AI.
@@ -130,7 +134,7 @@ bun run dev        # http://localhost:5173
 
 ## Docs
 
-| | |
+| Guide | What's inside |
 |---|---|
 | [Demo walkthrough](docs/walkthrough.md) | Every feature in ten minutes, including documents built to fail |
 | [Development](docs/development.md) | Setup, configuration, tests, and building the Windows app |
