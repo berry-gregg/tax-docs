@@ -1,11 +1,13 @@
 import { MongoClient, type Db } from "mongodb";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import type { MongoMemoryServer } from "mongodb-memory-server";
 import { config } from "../config.ts";
 import { ensureIndexes } from "./collections.ts";
+import { startEmbeddedMongo, type EmbeddedMongo } from "./embedded.ts";
 
 let client: MongoClient | null = null;
 let db: Db | null = null;
 let memoryServer: MongoMemoryServer | null = null;
+let embedded: EmbeddedMongo | null = null;
 
 /**
  * Tests always isolate: `bun test` sets NODE_ENV=test, and test setup wipes collections with
@@ -21,6 +23,13 @@ async function resolveMongoUri(): Promise<string> {
     return config.mongodbUri;
   }
 
+  if (config.nodeEnv !== "test" && config.mongodPath && config.dataDir) {
+    embedded = await startEmbeddedMongo({ mongodPath: config.mongodPath, dataDir: config.dataDir });
+    return embedded.uri;
+  }
+
+  // Loaded on demand: the desktop app ships a real database and never needs this package.
+  const { MongoMemoryServer } = await import("mongodb-memory-server");
   memoryServer = await MongoMemoryServer.create();
   return memoryServer.getUri();
 }
@@ -56,5 +65,10 @@ export async function disconnectDb(): Promise<void> {
   if (memoryServer) {
     await memoryServer.stop();
     memoryServer = null;
+  }
+
+  if (embedded) {
+    await embedded.stop();
+    embedded = null;
   }
 }

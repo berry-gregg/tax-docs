@@ -28,5 +28,8 @@ data/
 ~$*
 
 presentation/
-docs/
+docs/superpowers/
 .superpowers/
+
+# Windows app build output
+build/

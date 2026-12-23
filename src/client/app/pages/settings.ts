@@ -7,6 +7,7 @@ import {
   type UpdateDocumentTypeInput,
 } from "../../../shared/schemas/document-type.ts";
 import { documentTypesResponseSchema } from "../../../shared/schemas/api.ts";
+import { aiSettingsSchema, type AiSettings } from "../../../shared/schemas/settings.ts";
 import { getJson, sendJson } from "../api.ts";
 import { bindSchemaBuilder, renderSchemaBuilder } from "../components/schema-builder.ts";
 import {
@@ -20,10 +21,11 @@ import type { PageModule } from "./registry.ts";
 
 export type SettingsData = {
   documentTypes: DocumentType[];
+  ai: AiSettings;
   tab?: SettingsTab;
 };
 
-type SettingsTab = "company" | "document-types";
+type SettingsTab = "company" | "document-types" | "ai";
 
 const documentTypeResponseSchema = z.object({
   documentType: documentTypeSchema,
@@ -43,6 +45,7 @@ export function renderSettings(data: SettingsData): string {
         current: documentTypesCurrent,
         href: "/settings?tab=document-types",
       },
+      { label: "AI", current: current === "ai", href: "/settings?tab=ai" },
     ])}
     <section class="settings-block" data-settings-panel="company" ${companyCurrent ? "" : "hidden"}>
       <dl class="definition-grid">
@@ -83,13 +86,61 @@ export function renderSettings(data: SettingsData): string {
             )
       }
       <div data-schema-panel-slot></div>
+    </section>
+    ${renderAiPanel(data.ai, current === "ai")}`;
+}
+
+const keyStatusLabels: Record<AiSettings["keySource"], string> = {
+  none: "Not set up",
+  saved: "Ready",
+  environment: "Ready, set by OPENROUTER_API_KEY",
+};
+
+function renderAiPanel(ai: AiSettings, current: boolean): string {
+  return `<section class="settings-block" data-settings-panel="ai" ${current ? "" : "hidden"}>
+      <div class="settings-section-head">
+        <div>
+          <h2 class="section-title">Document reading</h2>
+          <p class="muted">Uploaded documents are sent to OpenRouter to be classified and read. Nothing is sent until you add a key.</p>
+        </div>
+      </div>
+      <dl class="definition-grid">
+        <div>
+          <dt>OpenRouter key</dt>
+          <dd>${keyStatusLabels[ai.keySource]}</dd>
+        </div>
+        <div>
+          <dt>Model</dt>
+          <dd>${escapeHtml(ai.model)}</dd>
+        </div>
+      </dl>
+      ${ai.keySource === "environment" ? "" : renderAiKeyForm(ai)}
     </section>`;
+}
+
+function renderAiKeyForm(ai: AiSettings): string {
+  const saved = ai.keySource === "saved";
+  return `<form class="settings-key-form" data-ai-key-form>
+        <label class="form-field">
+          <span class="form-label">${saved ? "Replace key" : "Add a key"}</span>
+          <input type="password" name="apiKey" required autocomplete="off" spellcheck="false" placeholder="sk-or-..." value="" />
+          <span class="form-hint">Kept in this computer's credential store. Create one at openrouter.ai/keys.</span>
+        </label>
+        <p class="modal-error" data-ai-key-error role="alert" hidden></p>
+        <div class="settings-key-actions">
+          <button class="btn-primary" type="submit">Save key</button>
+          ${saved ? `<button class="btn-ghost" type="button" data-remove-ai-key>Remove key</button>` : ""}
+        </div>
+      </form>`;
 }
 
 export const settingsPage: PageModule<SettingsData> = {
   async load() {
-    const payload = await getJson("/api/document-types", documentTypesResponseSchema);
-    return { ...payload, tab: currentSettingsTab() };
+    const [payload, ai] = await Promise.all([
+      getJson("/api/document-types", documentTypesResponseSchema),
+      getJson("/api/settings/ai", aiSettingsSchema),
+    ]);
+    return { ...payload, ai, tab: currentSettingsTab() };
   },
   render: renderSettings,
   bind(root, data, repaint) {
@@ -103,7 +154,7 @@ function currentSettingsTab(): SettingsTab {
   }
 
   const tab = new URLSearchParams(window.location.search).get("tab");
-  return tab === "company" ? "company" : "document-types";
+  return tab === "company" || tab === "ai" ? tab : "document-types";
 }
 
 function renderDocumentTypeRow(documentType: DocumentType): string {
@@ -133,7 +184,35 @@ function createdByChip(createdBy: DocumentType["createdBy"]): string {
   return `<span class="chip chip-processing">${escapeHtml(createdByLabels[createdBy])}</span>`;
 }
 
+function bindAiKeyForm(root: HTMLElement, repaint: () => void): void {
+  const form = root.querySelector<HTMLFormElement>("[data-ai-key-form]");
+  const error = root.querySelector<HTMLElement>("[data-ai-key-error]");
+
+  async function run(change: () => Promise<unknown>): Promise<void> {
+    try {
+      await change();
+      repaint();
+    } catch (cause) {
+      if (error) {
+        error.hidden = false;
+        error.textContent = settingsErrorMessage(cause);
+      }
+    }
+  }
+
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const apiKey = new FormData(form).get("apiKey");
+    void run(() => sendJson("POST", "/api/settings/ai", { apiKey }, aiSettingsSchema));
+  });
+  root.querySelector("[data-remove-ai-key]")?.addEventListener("click", () => {
+    void run(() => sendJson("DELETE", "/api/settings/ai", {}, aiSettingsSchema));
+  });
+}
+
 function bindSettings(root: HTMLElement, data: SettingsData, repaint: () => void): void {
+  bindAiKeyForm(root, repaint);
+
   root.querySelector("[data-new-document-type]")?.addEventListener("click", () => {
     openBuilder(root, null, async (input) => {
       await sendJson("POST", "/api/document-types", input, documentTypeResponseSchema);

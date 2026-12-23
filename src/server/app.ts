@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import type { ApiKeys } from "./ai/api-key.ts";
 import type { OpenRouterClient } from "./ai/openrouter.ts";
+import { localOnly } from "./middleware/local-only.ts";
 import { noopRunner, type PipelineRunner } from "./pipeline/runner.ts";
 import { clientRoutes } from "./routes/clients.ts";
 import { documentTypeRoutes } from "./routes/document-types.ts";
@@ -14,6 +16,8 @@ import { createPortalRoutes } from "./routes/portal.ts";
 import { recordRoutes } from "./routes/records.ts";
 import { requestTemplateRoutes } from "./routes/request-templates.ts";
 import { searchRoutes } from "./routes/search.ts";
+import { createSettingsRoutes } from "./routes/settings.ts";
+import { createWebRoutes } from "./routes/web.ts";
 
 /**
  * Default for the routes that call a model directly. A test or a caller that never exercises
@@ -26,10 +30,32 @@ const unavailableAi: OpenRouterClient = {
   },
 };
 
-export function createApp(opts: { runner?: PipelineRunner; ai?: OpenRouterClient } = {}) {
+const unavailableKeys = () => Promise.reject(new Error("No key store was provided to createApp"));
+const noApiKeys: ApiKeys = {
+  resolve: unavailableKeys,
+  source: unavailableKeys,
+  save: unavailableKeys,
+  remove: unavailableKeys,
+};
+
+export type AppOptions = {
+  runner?: PipelineRunner;
+  ai?: OpenRouterClient;
+  apiKeys?: ApiKeys;
+  /** Refuse requests that did not come from this computer. Set whenever the server listens on loopback. */
+  localOnly?: boolean;
+  /** Folder with the built client. Unset in development, where Vite serves it. */
+  webRoot?: string;
+};
+
+export function createApp(opts: AppOptions = {}) {
   const app = new Hono();
   const runner = opts.runner ?? noopRunner;
   const ai = opts.ai ?? unavailableAi;
+
+  if (opts.localOnly) {
+    app.use("*", localOnly);
+  }
 
   app.use(
     "/api/*",
@@ -48,8 +74,13 @@ export function createApp(opts: { runner?: PipelineRunner; ai?: OpenRouterClient
   app.route("/api/inbox", inboxRoutes);
   app.route("/api/metrics", metricsRoutes);
   app.route("/api/search", searchRoutes);
+  app.route("/api/settings", createSettingsRoutes(opts.apiKeys ?? noApiKeys));
   app.route("/api/documents", createDocumentRoutes(runner, ai));
   app.route("/api/portal", createPortalRoutes(runner));
+
+  if (opts.webRoot) {
+    app.route("/", createWebRoutes(opts.webRoot));
+  }
 
   app.notFound((c) => c.json({ error: "Not found" }, 404));
 

@@ -2643,3 +2643,16 @@
     padding: var(--spacing-24);
   }
 }
+
+/* Settings > AI: key form */
+.settings-key-form {
+  display: grid;
+  gap: var(--spacing-16);
+  max-width: 480px;
+  margin-top: var(--spacing-24);
+}
+
+.settings-key-actions {
+  display: flex;
+  gap: var(--spacing-8);
+}

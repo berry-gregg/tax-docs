@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { config } from "../config.ts";
+import { createApiKeys, type ApiKeys } from "./api-key.ts";
 
 const COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions";
 const APP_TITLE = "tax-docs";
@@ -152,14 +153,17 @@ async function requestCompletionContent(args: {
 export function createOpenRouterClient(opts?: {
   fetchImpl?: FetchLike;
   config?: OpenRouterConfig;
+  apiKeys?: ApiKeys;
 }): OpenRouterClient {
   const fetchImpl = opts?.fetchImpl ?? fetch;
   const clientConfig: OpenRouterConfig = opts?.config ?? config;
+  const apiKeys = opts?.apiKeys ?? (opts?.config ? undefined : createApiKeys());
 
   return {
     async completeStructured<T>(req: StructuredRequest<T>): Promise<T> {
-      const apiKey = clientConfig.openrouterApiKey;
-      if (!apiKey) throw new Error("OPENROUTER_API_KEY is not configured");
+      // Read per request, so a key added in Settings works without a restart.
+      const apiKey = apiKeys ? await apiKeys.resolve() : clientConfig.openrouterApiKey;
+      if (!apiKey) throw new Error("No OpenRouter key. Add one in Settings, or set OPENROUTER_API_KEY.");
 
       const jsonSchema = toStrictJsonSchema(req.schema);
       let parts = req.parts;

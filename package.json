@@ -1,13 +1,14 @@
 {
   "name": "tax-docs",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "bun run scripts/dev.ts",
     "dev:server": "bun --watch src/server/index.ts",
     "dev:client": "vite",
     "build": "vite build",
+    "build:windows": "bun run scripts/build-windows.ts",
     "preview": "vite preview",
     "test": "bun test",
     "typecheck": "tsc --noEmit",

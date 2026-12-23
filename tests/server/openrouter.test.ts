@@ -267,7 +267,7 @@ describe("createOpenRouterClient.completeStructured", () => {
       }),
     );
 
-    expect(error.message).toBe("OPENROUTER_API_KEY is not configured");
+    expect(error.message).toBe("No OpenRouter key. Add one in Settings, or set OPENROUTER_API_KEY.");
     expect(calls).toHaveLength(0);
   });
 });

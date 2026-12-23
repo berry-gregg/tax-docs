@@ -23,6 +23,7 @@ import {
   toStored,
 } from "../db/collections.ts";
 import { exportPayloadJson, mapExportLines } from "../export/engine-map.ts";
+import { resolveStoragePath } from "../files/storage.ts";
 import { seedDocumentTypes, seedRequestTemplates } from "./definitions.ts";
 import { type DemoCompany, type DemoFigureDocument, loadDemoFigures } from "./figures.ts";
 
@@ -151,7 +152,7 @@ async function taxDocumentFor(params: {
   pipelineStatus: TaxDocument["pipelineStatus"];
   reviewStatus: ReviewStatus;
 }): Promise<TaxDocument> {
-  const file = await stat(params.figureDocument.file);
+  const file = await stat(resolveStoragePath(params.figureDocument.file));
   const classification = params.figureDocument.documentTypeId
     ? {
         documentTypeId: params.figureDocument.documentTypeId,

@@ -40,6 +40,7 @@ function documentType(overrides: Partial<DocumentType> = {}): DocumentType {
 function data(overrides: Partial<SettingsData> = {}): SettingsData {
   return {
     documentTypes: [documentType()],
+    ai: { keySource: "none", model: "google/gemini-3.7-flash" },
     ...overrides,
   };
 }
@@ -62,6 +63,22 @@ describe("settings page", () => {
     expect(html).toContain("New document type");
     expect(html).toContain("data-settings-error");
     expect(html).not.toContain(">Edit</button>");
+  });
+
+  test("the AI tab asks for a key, says where it goes, and never renders a saved one", () => {
+    const missing = renderSettings(data({ tab: "ai" }));
+    expect(missing).toContain("Not set up");
+    expect(missing).toContain('type="password"');
+    expect(missing).toContain("sent to OpenRouter");
+    expect(missing).not.toContain("data-remove-ai-key");
+
+    const saved = renderSettings(data({ tab: "ai", ai: { keySource: "saved", model: "m" } }));
+    expect(saved).toContain("data-remove-ai-key");
+    expect(saved).toMatch(/type="password"[^>]*value=""/);
+
+    const environment = renderSettings(data({ tab: "ai", ai: { keySource: "environment", model: "m" } }));
+    expect(environment).toContain("OPENROUTER_API_KEY");
+    expect(environment).not.toContain('type="password"');
   });
 
   test("renders cpa-created definitions and escaped descriptions", () => {
@@ -89,11 +106,12 @@ describe("settings page", () => {
   test("loads document types through the shared API seam", async () => {
     const originalFetch = globalThis.fetch;
     const mockFetch: typeof fetch = Object.assign(
-      async () =>
-        new Response(JSON.stringify({ documentTypes: [documentType()] }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+      async (input: URL | RequestInfo) =>
+        Response.json(
+          String(input) === "/api/settings/ai"
+            ? { keySource: "saved", model: "google/gemini-3.7-flash" }
+            : { documentTypes: [documentType()] },
+        ),
       { preconnect: originalFetch.preconnect },
     );
     globalThis.fetch = mockFetch;
@@ -102,6 +120,7 @@ describe("settings page", () => {
       const loaded = await settingsPage.load({ page: "settings" });
       expect(loaded.documentTypes).toHaveLength(1);
       expect(loaded.documentTypes[0]?.name).toBe("Trial balance");
+      expect(loaded.ai.keySource).toBe("saved");
     } finally {
       globalThis.fetch = originalFetch;
     }

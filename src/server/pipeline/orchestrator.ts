@@ -316,6 +316,26 @@ async function recordPipelineFailure(
   });
 }
 
+const IN_FLIGHT_STATUSES: TaxDocument["pipelineStatus"][] = ["received", "quality-review", "classifying", "extracting"];
+
+/**
+ * Runs live in memory, so one that was in progress when the app closed can never finish. Called
+ * once at startup, before any new run, so those documents can be re-run instead of waiting forever.
+ */
+export async function failInterruptedDocuments(db: Db): Promise<number> {
+  const rows = await taxDocumentsCollection(db).find({ pipelineStatus: { $in: IN_FLIGHT_STATUSES } }).toArray();
+  for (const row of rows) {
+    const document = fromStored(taxDocumentSchema, row);
+    await recordPipelineFailure(
+      db,
+      document.id,
+      document,
+      new Error("The app closed before this document was finished. Run it again."),
+    );
+  }
+  return rows.length;
+}
+
 const RECLASSIFY_REASONING = "Reclassified by reviewer";
 
 /**
