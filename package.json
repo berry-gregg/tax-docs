@@ -10,7 +10,7 @@
     "build": "vite build",
     "build:windows": "bun run scripts/build-windows.ts",
     "preview": "vite preview",
-    "test": "bun test",
+    "test": "bun test --timeout 30000",
     "typecheck": "tsc --noEmit",
     "seed": "bun run scripts/seed.ts",
     "demo-docs": "bun run scripts/generate-demo-docs.ts",

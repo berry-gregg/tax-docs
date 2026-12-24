@@ -18,6 +18,25 @@ export function shouldUseMemoryServer(nodeEnv: string, mongodbUri: string | unde
   return nodeEnv === "test" || !mongodbUri;
 }
 
+/**
+ * Tests disconnect after every case. Booting a server each time costs about a second, and one slow
+ * boot trips Bun's test timeout, which kills every child process. So a test run shares one server.
+ */
+const sharesMemoryServer = config.nodeEnv === "test";
+
+/** Asks the operating system: in a long run, Bun can leave `exitCode` null after the process has died. */
+function isRunning(server: MongoMemoryServer): boolean {
+  const pid = server.instanceInfo?.instance.mongodProcess?.pid;
+  if (!pid) {
+    return false;
+  }
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+}
+
 async function resolveMongoUri(): Promise<string> {
   if (!shouldUseMemoryServer(config.nodeEnv, config.mongodbUri) && config.mongodbUri) {
     return config.mongodbUri;
@@ -26,6 +45,10 @@ async function resolveMongoUri(): Promise<string> {
   if (config.nodeEnv !== "test" && config.mongodPath && config.dataDir) {
     embedded = await startEmbeddedMongo({ mongodPath: config.mongodPath, dataDir: config.dataDir });
     return embedded.uri;
+  }
+
+  if (memoryServer && isRunning(memoryServer)) {
+    return memoryServer.getUri();
   }
 
   // Loaded on demand: the desktop app ships a real database and never needs this package.
@@ -43,6 +66,9 @@ export async function connectDb(): Promise<Db> {
   client = new MongoClient(uri);
   await client.connect();
   db = client.db(config.mongodbDbName);
+  if (sharesMemoryServer) {
+    await db.dropDatabase();
+  }
   await ensureIndexes(db);
   return db;
 }
@@ -62,7 +88,7 @@ export async function disconnectDb(): Promise<void> {
     db = null;
   }
 
-  if (memoryServer) {
+  if (memoryServer && !sharesMemoryServer) {
     await memoryServer.stop();
     memoryServer = null;
   }

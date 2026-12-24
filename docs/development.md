@@ -96,7 +96,7 @@ bun run dev:client   # Vite only
 bun run seed         # seed if empty (-- --reset to rebuild)
 bun run demo-docs    # regenerate demo-docs/
 bun run smoke        # live pipeline check (costs tokens)
-bun test
+bun run test
 bun run typecheck
 bun run build
 bun run preview
@@ -104,6 +104,6 @@ bun run build:windows # Windows app folder
 bun run db:up        # Docker MongoDB (db:down to stop)
 ```
 
-**Quality gate:** `bun run typecheck && bun test && bun run build`. All three pass before a change is done; `smoke` stays out because it spends tokens.
+**Quality gate:** `bun run typecheck && bun run test && bun run build`. All three pass before a change is done; `smoke` stays out because it spends tokens.
 
 Tests run on `bun:test` and mock only at system boundaries. Persistence tests use the real driver against in-memory Mongo. See [.cursor/rules/testing.mdc](../.cursor/rules/testing.mdc).

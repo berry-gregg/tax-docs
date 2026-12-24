@@ -82,7 +82,7 @@ bun run dev:client   # Vite only
 bun run seed         # seed the demo book if empty (`-- --reset` to rebuild)
 bun run demo-docs    # regenerate tracked demo-docs/
 bun run smoke        # live OpenRouter pipeline check — not in bun test
-bun test             # Bun test suite
+bun run test         # Bun test suite
 bun run typecheck    # TypeScript check
 bun run build        # production client build — must pass before claiming UI work done
 bun run preview
@@ -90,4 +90,4 @@ bun run build:windows # Windows app folder; packaging/tax-docs.iss makes the ins
 bun run db:up        # optional persistent MongoDB via Docker
 ```
 
-The pre-commit gate is currently `bun run typecheck`, `bun test`, and `bun run build`. `bun run smoke` is manual and stays out of that gate. CI runs the same gate and also installs, upgrades, and uninstalls the Windows app (`packaging/test-install.ps1`); a `v` tag matching `package.json` publishes the release. When lint commands exist, they join this gate and this section updates in the same change.
+The pre-commit gate is currently `bun run typecheck`, `bun run test`, and `bun run build`. `bun run smoke` is manual and stays out of that gate. CI runs the same gate and also installs, upgrades, and uninstalls the Windows app (`packaging/test-install.ps1`); a `v` tag matching `package.json` publishes the release. When lint commands exist, they join this gate and this section updates in the same change.
